@@ -126,6 +126,23 @@ def grade_game(pred: dict, actual_row: dict):
         actual_winner = home if actual_margin > 0 else away
         straight_up_result = "WIN" if projected_winner == actual_winner else "LOSS"
 
+    # Moneyline: back the projected winner at the schedule's closing moneyline,
+    # flat 1-unit stake. A tie refunds the bet (PUSH, 0 units).
+    ml_pick = ml_odds = ml_result = ml_units = None
+    if home_proj is not None and away_proj is not None:
+        ml_pick = home if home_proj >= away_proj else away
+        odds = actual_row.get("home_moneyline" if ml_pick == home else "away_moneyline")
+        ml_odds = float(odds) if odds is not None else None
+        if actual_margin == 0:
+            ml_result = "PUSH"
+        else:
+            ml_result = "WIN" if ml_pick == (home if actual_margin > 0 else away) else "LOSS"
+        if ml_odds is not None:
+            if ml_result == "WIN":
+                ml_units = ml_odds / 100 if ml_odds > 0 else 100 / -ml_odds
+            else:
+                ml_units = 0.0 if ml_result == "PUSH" else -1.0
+
     model_margin, model_total = pred.get("model_margin"), pred.get("model_total")
 
     return {
@@ -145,6 +162,10 @@ def grade_game(pred: dict, actual_row: dict):
         "ats_result": ats_result,
         "total_result": total_result,
         "straight_up_result": straight_up_result,
+        "ml_pick": ml_pick,
+        "ml_odds": ml_odds,
+        "ml_result": ml_result,
+        "ml_units": ml_units,
         # Flag recorded in the pre-game snapshot (EPA model, 2026 Week 12 on).
         "under_watch": bool(pred.get("under_watch")),
         "margin_abs_error": abs(model_margin - actual_margin) if model_margin is not None else None,
@@ -176,6 +197,10 @@ def summarize(games: list):
         "ats": record(games, "ats_result"),
         "total": record(games, "total_result"),
         "straight_up": record(games, "straight_up_result"),
+        "moneyline": {
+            **record(games, "ml_result"),
+            "units": round(sum(g["ml_units"] for g in games if g.get("ml_units") is not None), 2),
+        },
         "under_watch": record([g for g in games if g.get("under_watch")], "total_result"),
         "avg_margin_abs_error": round(sum(margin_errors) / len(margin_errors), 2) if margin_errors else None,
         "avg_total_abs_error": round(sum(total_errors) / len(total_errors), 2) if total_errors else None,

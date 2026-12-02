@@ -347,7 +347,7 @@
 
   <section id="results-section" hidden>
     <h2 class="section-title">Track Record</h2>
-    <p class="section-sub">Graded against final scores, using the last prediction on the books before kickoff each week. Picks made before November 23, 2026 come from the original per-team regression model; the current model took over starting with that night's game. Under Watch tracks one pattern from past seasons: games where the model's total is 2&ndash;4 points below the posted total. Those under picks went 57% across 2021&ndash;2026, but the pattern was found by sifting past results, so it is being tested on new games from Week 12 before it counts as anything.</p>
+    <p class="section-sub">Graded against final scores, using the last prediction on the books before kickoff each week. Picks made before November 23, 2026 come from the original per-team regression model; the current model took over starting with that night's game. Under Watch tracks one pattern from past seasons: games where the model's total is 2&ndash;4 points below the posted total. Those under picks went 57% across 2021&ndash;2026, but the pattern was found by sifting past results, so it is being tested on new games from Week 12 before it counts as anything. Moneyline backs the team the model projects to score more, at the closing moneyline, for a flat 1-unit stake; ties are refunded.</p>
     <div class="stat-tiles" id="stat-tiles"></div>
     <div class="table-scroll">
       <table class="rankings" id="results-table">
@@ -355,11 +355,13 @@
           <tr>
             <th>Wk</th>
             <th>Matchup</th>
-            <th>Score</th>
+            <th>Score / Proj</th>
             <th>Spread</th>
             <th>ATS</th>
             <th>Total</th>
             <th>O/U</th>
+            <th>Moneyline</th>
+            <th>ML</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -530,6 +532,7 @@ function renderResults() {
     { label: "Against the Spread", value: fmtRecord(summary.ats) },
     { label: "Over/Under", value: fmtRecord(summary.total) },
     { label: "Straight Up", value: fmtRecord(summary.straight_up) },
+    { label: "Moneyline (1u flat)", value: summary.moneyline ? `${fmtRecord(summary.moneyline)} &middot; ${summary.moneyline.units >= 0 ? "+" : "&minus;"}${Math.abs(summary.moneyline.units).toFixed(1)}u` : "—" },
     { label: "Under Watch", value: summary.under_watch && (summary.under_watch.wins + summary.under_watch.losses + summary.under_watch.pushes) ? fmtRecord(summary.under_watch) : "0-0 (tracking)" },
     { label: "Avg Score Error", value: `${fmtScore(summary.avg_margin_abs_error)} margin / ${fmtScore(summary.avg_total_abs_error)} total` },
   ];
@@ -548,11 +551,13 @@ function renderResults() {
       <tr>
         <td>${g.week}</td>
         <td class="team-cell">${g.away_team} @ ${g.home_team}</td>
-        <td>${g.away_score}&ndash;${g.home_score}</td>
+        <td><b>${g.away_score}&ndash;${g.home_score}</b><br><span class="sub-note">proj ${fmtScore(g.away_projected)}&ndash;${fmtScore(g.home_projected)}</span></td>
         <td>${spreadTxt}<br><span class="sub-note">pick ${g.pick_spread || "—"}</span></td>
         <td><span class="badge ${resultClass(g.ats_result)}">${g.ats_result || "—"}</span></td>
         <td>${totalTxt}<br><span class="sub-note">pick ${g.pick_total || "—"}</span></td>
         <td><span class="badge ${resultClass(g.total_result)}">${g.total_result || "—"}</span></td>
+        <td>${g.ml_pick || "—"}${g.ml_odds == null ? "" : ` ${g.ml_odds > 0 ? "+" : ""}${g.ml_odds}`}<br><span class="sub-note">${g.ml_units == null ? "" : `${g.ml_units >= 0 ? "+" : "&minus;"}${Math.abs(g.ml_units).toFixed(2)}u`}</span></td>
+        <td><span class="badge ${resultClass(g.ml_result)}">${g.ml_result || "—"}</span></td>
       </tr>`;
   }).join("");
 }
