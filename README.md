@@ -40,3 +40,4 @@ Claude Artifact.
 - Before 2026-11-23, predictions came from a per-team regression of points on
   box-score inputs (see git history of `scripts/predict.py`).
 - Projections are compared to the market's closing spread and total.
+
